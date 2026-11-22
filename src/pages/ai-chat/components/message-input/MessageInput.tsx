@@ -3,26 +3,18 @@ import { type KeyboardEvent } from "react";
 
 import { Button, InputError, Textarea } from "@/components";
 import { TranslationKey } from "@/const";
-import {
-  useAppForm,
-  useIsMobile,
-  useSendMessage,
-  useTranslation,
-} from "@/hooks";
+import { useAppForm, useIsMobile, useTranslation } from "@/hooks";
 import {
   type ChatMessageValidationSchema,
   chatMessageValidationSchema,
 } from "@/pages/ai-chat";
 
 interface MessageInputProps {
-  pendingMessage: string | null;
-  onPendingMessageChange: (message: string | null) => void;
+  isStreaming: boolean;
+  onSend: (message: string, options: { onFailed: () => void }) => void;
 }
 
-export const MessageInput = ({
-  pendingMessage,
-  onPendingMessageChange,
-}: MessageInputProps) => {
+export const MessageInput = ({ isStreaming, onSend }: MessageInputProps) => {
   const { t } = useTranslation();
   const isMobile = useIsMobile();
   const form = useAppForm({
@@ -32,24 +24,13 @@ export const MessageInput = ({
     },
   });
 
-  const sendMessageMutation = useSendMessage();
-
   const handleSend = (data: ChatMessageValidationSchema) => {
     const trimmedMessage = data.message.trim();
-    if (trimmedMessage && !pendingMessage) {
-      onPendingMessageChange(trimmedMessage);
-
-      sendMessageMutation.mutate(
-        { message: trimmedMessage },
-        {
-          onSuccess: () => {
-            form.reset();
-          },
-          onSettled: () => {
-            onPendingMessageChange(null);
-          },
-        },
-      );
+    if (trimmedMessage && !isStreaming) {
+      form.reset();
+      onSend(trimmedMessage, {
+        onFailed: () => form.setValue("message", trimmedMessage),
+      });
     }
   };
 
@@ -75,14 +56,14 @@ export const MessageInput = ({
                 ? TranslationKey.AI_CHAT_INPUT_PLACEHOLDER_SHORT
                 : TranslationKey.AI_CHAT_INPUT_PLACEHOLDER,
             )}
-            disabled={!!pendingMessage}
+            disabled={isStreaming}
             className="max-h-[200px] min-h-[60px] resize-none"
             rows={2}
             aria-label={t(TranslationKey.AI_CHAT_INPUT_ARIA)}
           />
           <Button
             type="submit"
-            disabled={!form.watch("message").trim() || !!pendingMessage}
+            disabled={!form.watch("message").trim() || isStreaming}
             size="icon"
             className="h-[60px] w-[60px] shrink-0"
             aria-label={t(TranslationKey.AI_CHAT_SEND_ARIA)}

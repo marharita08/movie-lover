@@ -4,7 +4,6 @@ export * from "./use-company-stats/useCompanyStats";
 export * from "./use-country-stats/useCountryStats";
 export * from "./use-current-user/useCurrentUser";
 export * from "./use-discover-movies/useDiscoverMovies";
-export * from "./use-file-data/useFileData";
 export * from "./use-genre-stats/useGenreStats";
 export * from "./use-list-genres/useListGenres";
 export * from "./use-list-polling/useListPolling";

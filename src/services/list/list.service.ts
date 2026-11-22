@@ -16,11 +16,13 @@ import type {
 import { httpService } from "../http/http.service";
 
 export class ListService {
-  async create(data: CreateListValidationSchemaType): Promise<ListResponse> {
-    return httpService.post<ListResponse, CreateListValidationSchemaType>(
-      "/list",
-      data,
-    );
+  async create({
+    name,
+    file,
+  }: CreateListValidationSchemaType): Promise<ListResponse> {
+    return httpService.upload<ListResponse>("/list", file, "file", undefined, {
+      fields: { name },
+    });
   }
 
   async getAll(query: GetListsQuery): Promise<PaginatedResponse<ListResponse>> {

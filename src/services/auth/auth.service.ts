@@ -67,8 +67,8 @@ export class AuthService {
     return httpService.delete("/auth/logout");
   }
 
-  async deleteAccount(): Promise<void> {
-    return httpService.delete("/auth/user");
+  async deleteAccount(id: string): Promise<void> {
+    return httpService.delete(`/auth/user/${id}`);
   }
 
   async updateUser(data: UpdateUserValidationSchemaType): Promise<void> {

@@ -9,6 +9,7 @@ vi.mock("../http/http.service", () => ({
   httpService: {
     get: vi.fn(),
     post: vi.fn(),
+    upload: vi.fn(),
     delete: vi.fn(),
   },
 }));
@@ -22,16 +23,22 @@ describe("ListService", () => {
   });
 
   describe("create", () => {
-    it("calls httpService.post with correct url and data", async () => {
-      const data = { name: "My List", fileId: "uuid" };
-      vi.mocked(httpService.post).mockResolvedValue({
+    it("uploads the file with the list name as multipart data", async () => {
+      const file = new File(["content"], "ratings.csv", { type: "text/csv" });
+      vi.mocked(httpService.upload).mockResolvedValue({
         id: "1",
         name: "My List",
       });
 
-      await listService.create(data);
+      await listService.create({ name: "My List", file });
 
-      expect(httpService.post).toHaveBeenCalledWith("/list", data);
+      expect(httpService.upload).toHaveBeenCalledWith(
+        "/list",
+        file,
+        "file",
+        undefined,
+        { fields: { name: "My List" } },
+      );
     });
   });
 

@@ -1,9 +1,9 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { MessageAuthor } from "@/const";
+import { MediaType, MessageAuthor } from "@/const";
 import { en } from "@/const/translations/en";
-import { useChatHistory } from "@/hooks";
+import { type ChatStreamState, useChatHistory } from "@/hooks";
 import type { ChatMessageResponse } from "@/types";
 
 import { MessageList } from "./MessageList";
@@ -34,6 +34,7 @@ vi.mock("@/hooks", () => ({
 vi.mock("@/components", () => ({
   Loading: () => <div data-testid="loading">Loading...</div>,
   LoadingBubbles: () => <div data-testid="loading-bubbles">Typing...</div>,
+  MediaList: () => <div data-testid="stream-media" />,
 }));
 
 vi.mock("@/utils", () => ({
@@ -48,6 +49,31 @@ vi.mock("../message-item/MessageItem", () => ({
     </div>
   ),
 }));
+
+const idleStream: ChatStreamState = {
+  userMessage: null,
+  thinking: null,
+  mediaItems: null,
+  text: "",
+  isStreaming: false,
+};
+
+const pendingUserMessage: ChatMessageResponse = {
+  id: "__optimistic__",
+  text: "User is typing...",
+  author: MessageAuthor.USER,
+  mediaItems: null,
+  createdAt: "2024-01-01T10:02:00Z",
+};
+
+const streamingState = (
+  overrides: Partial<ChatStreamState> = {},
+): ChatStreamState => ({
+  ...idleStream,
+  isStreaming: true,
+  userMessage: pendingUserMessage,
+  ...overrides,
+});
 
 describe("MessageList", () => {
   const mockMessages: ChatMessageResponse[] = [
@@ -102,7 +128,7 @@ describe("MessageList", () => {
         data: undefined,
       } as never);
 
-      render(<MessageList />);
+      render(<MessageList stream={idleStream} />);
 
       expect(screen.getByTestId("loading")).toBeInTheDocument();
     });
@@ -118,7 +144,7 @@ describe("MessageList", () => {
         },
       } as never);
 
-      render(<MessageList />);
+      render(<MessageList stream={idleStream} />);
 
       expect(screen.getByTestId("no-messages")).toBeInTheDocument();
     });
@@ -132,7 +158,7 @@ describe("MessageList", () => {
         },
       } as never);
 
-      render(<MessageList pendingMessage="Typing..." />);
+      render(<MessageList stream={streamingState()} />);
 
       expect(screen.queryByTestId("no-messages")).not.toBeInTheDocument();
     });
@@ -140,7 +166,7 @@ describe("MessageList", () => {
 
   describe("Messages rendering", () => {
     it("should render all messages", () => {
-      render(<MessageList />);
+      render(<MessageList stream={idleStream} />);
 
       expect(screen.getByTestId("message-1")).toBeInTheDocument();
       expect(screen.getByTestId("message-2")).toBeInTheDocument();
@@ -149,7 +175,7 @@ describe("MessageList", () => {
     });
 
     it("should render messages in correct order (reversed from API)", () => {
-      render(<MessageList />);
+      render(<MessageList stream={idleStream} />);
 
       const messages = [
         screen.getByTestId("message-2"),
@@ -162,25 +188,84 @@ describe("MessageList", () => {
 
   describe("Pending message", () => {
     it("should render optimistic user message when pending", () => {
-      render(<MessageList pendingMessage="User is typing..." />);
+      render(<MessageList stream={streamingState()} />);
 
       expect(screen.getByTestId("message-__optimistic__")).toBeInTheDocument();
       expect(screen.getByTestId("message-__optimistic__")).toHaveTextContent(
         "User is typing...",
       );
-      expect(screen.getByTestId("message-__optimistic__")).toBeInTheDocument();
     });
 
     it("should show loading bubbles when pending message exists", () => {
-      render(<MessageList pendingMessage="Pending..." />);
+      render(<MessageList stream={streamingState()} />);
 
       expect(screen.getByTestId("loading-bubbles")).toBeInTheDocument();
       const botIcons = screen.getAllByTestId("bot-icon");
       expect(botIcons.length).toBeGreaterThan(0);
     });
 
+    it("should show thinking status next to loading bubbles", () => {
+      render(
+        <MessageList stream={streamingState({ thinking: "Searching TMDB" })} />,
+      );
+
+      expect(screen.getByTestId("loading-bubbles")).toBeInTheDocument();
+      expect(screen.getByTestId("chat-thinking")).toHaveTextContent(
+        "Searching TMDB",
+      );
+    });
+
+    it("should show media cards before text arrives", () => {
+      render(
+        <MessageList
+          stream={streamingState({
+            mediaItems: [
+              {
+                id: 1,
+                title: "Inception",
+                posterPath: null,
+                type: MediaType.MOVIE,
+              },
+            ],
+          })}
+        />,
+      );
+
+      expect(screen.getByTestId("stream-media")).toBeInTheDocument();
+      expect(screen.getByTestId("loading-bubbles")).toBeInTheDocument();
+    });
+
+    it("should render streamed text as an assistant message", () => {
+      render(
+        <MessageList
+          stream={streamingState({ text: "Here are", thinking: null })}
+        />,
+      );
+
+      expect(screen.getByTestId("message-__streaming__")).toHaveTextContent(
+        "Here are",
+      );
+      expect(screen.queryByTestId("loading-bubbles")).not.toBeInTheDocument();
+    });
+
+    it("should hide the stream once its user message is in history", () => {
+      render(
+        <MessageList
+          stream={streamingState({
+            userMessage: mockMessages[0],
+            text: "Hi there!",
+          })}
+        />,
+      );
+
+      expect(screen.getAllByTestId("message-1")).toHaveLength(1);
+      expect(
+        screen.queryByTestId("message-__streaming__"),
+      ).not.toBeInTheDocument();
+    });
+
     it("should not show loading bubbles when no pending message", () => {
-      render(<MessageList />);
+      render(<MessageList stream={idleStream} />);
 
       expect(screen.queryByTestId("loading-bubbles")).not.toBeInTheDocument();
     });
@@ -188,7 +273,7 @@ describe("MessageList", () => {
 
   describe("Scroll restoration", () => {
     it("should scroll to bottom on initial load when no saved position", async () => {
-      render(<MessageList />);
+      render(<MessageList stream={idleStream} />);
 
       await waitFor(() => {
         expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({
@@ -206,7 +291,7 @@ describe("MessageList", () => {
         writable: true,
       });
 
-      render(<MessageList />);
+      render(<MessageList stream={idleStream} />);
 
       await waitFor(() => {
         expect(scrollToMock).toHaveBeenCalledWith(0, 300);
@@ -222,7 +307,7 @@ describe("MessageList", () => {
         isFetchingNextPage: true,
       } as never);
 
-      render(<MessageList />);
+      render(<MessageList stream={idleStream} />);
 
       const loadingElements = screen.getAllByTestId("loading");
       expect(loadingElements.length).toBeGreaterThan(0);
@@ -234,7 +319,7 @@ describe("MessageList", () => {
         hasNextPage: false,
       } as never);
 
-      render(<MessageList />);
+      render(<MessageList stream={idleStream} />);
 
       const loadingElements = screen.queryAllByTestId("loading");
       expect(loadingElements.length).toBe(0);
@@ -282,7 +367,7 @@ describe("MessageList", () => {
         },
       } as never);
 
-      render(<MessageList />);
+      render(<MessageList stream={idleStream} />);
 
       expect(screen.getByTestId("message-1")).toBeInTheDocument();
       expect(screen.getByTestId("message-2")).toBeInTheDocument();
@@ -291,7 +376,7 @@ describe("MessageList", () => {
 
   describe("Integration scenarios", () => {
     it("should render messages with pending message and loading bubbles", () => {
-      render(<MessageList pendingMessage="Thinking..." />);
+      render(<MessageList stream={streamingState()} />);
 
       expect(screen.getByTestId("message-1")).toHaveTextContent("Hello");
       expect(screen.getByTestId("message-2")).toHaveTextContent("Hi there!");
@@ -300,7 +385,7 @@ describe("MessageList", () => {
     });
 
     it("should handle transition from loading to messages", async () => {
-      const { rerender } = render(<MessageList />);
+      const { rerender } = render(<MessageList stream={idleStream} />);
 
       vi.mocked(useChatHistory).mockReturnValue({
         ...defaultChatHistoryReturn,
@@ -308,7 +393,7 @@ describe("MessageList", () => {
         data: undefined,
       } as never);
 
-      rerender(<MessageList />);
+      rerender(<MessageList stream={idleStream} />);
       expect(screen.getByTestId("loading")).toBeInTheDocument();
 
       vi.mocked(useChatHistory).mockReturnValue({
@@ -316,7 +401,7 @@ describe("MessageList", () => {
         isLoading: false,
       } as never);
 
-      rerender(<MessageList />);
+      rerender(<MessageList stream={idleStream} />);
 
       await waitFor(() => {
         expect(screen.queryByTestId("loading")).not.toBeInTheDocument();

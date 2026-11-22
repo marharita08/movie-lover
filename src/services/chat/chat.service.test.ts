@@ -2,10 +2,12 @@ import { beforeEach, describe, expect, it, type Mock, vi } from "vitest";
 
 import { MessageAuthor } from "@/const";
 import type { ChatMessageValidationSchema } from "@/pages/ai-chat";
-import type {
-  ChatHistoryQuery,
-  ChatMessageResponse,
-  PaginatedResponse,
+import {
+  type ChatHistoryQuery,
+  type ChatMessageResponse,
+  type ChatStreamEvent,
+  ChatStreamEventType,
+  type PaginatedResponse,
 } from "@/types";
 
 import { httpService } from "../http/http.service";
@@ -13,7 +15,7 @@ import { ChatService } from "./chat.service";
 
 vi.mock("../http/http.service", () => ({
   httpService: {
-    post: vi.fn(),
+    stream: vi.fn(),
     get: vi.fn(),
     delete: vi.fn(),
   },
@@ -27,42 +29,38 @@ describe("ChatService", () => {
     chatService = new ChatService();
   });
 
-  describe("sendMessage", () => {
-    it("should send message and return response", async () => {
+  describe("streamMessage", () => {
+    it("should stream message events to onEvent", async () => {
       const messageData: ChatMessageValidationSchema = {
         message: "Hello, how are you?",
       };
-      const mockResponse: ChatMessageResponse = {
-        id: "msg-456",
-        text: "Hello! I'm doing well, thank you!",
-        author: MessageAuthor.ASSISTANT,
-        mediaItems: null,
-        createdAt: new Date().toISOString(),
+      const event: ChatStreamEvent = {
+        type: ChatStreamEventType.DELTA,
+        data: { text: "Hello" },
       };
-      (httpService.post as Mock).mockResolvedValue(mockResponse);
+      (httpService.stream as Mock).mockImplementation(
+        async (_url, _body, options) => options.onEvent(event),
+      );
+      const onEvent = vi.fn();
 
-      const result = await chatService.sendMessage(messageData);
+      await chatService.streamMessage(messageData, { onEvent });
 
-      expect(httpService.post).toHaveBeenCalledTimes(1);
-      expect(httpService.post).toHaveBeenCalledWith(
+      expect(httpService.stream).toHaveBeenCalledWith(
         "/chat/message",
         messageData,
+        expect.objectContaining({ onEvent: expect.any(Function) }),
       );
-      expect(result).toEqual(mockResponse);
+      expect(onEvent).toHaveBeenCalledWith(event);
     });
 
     it("should throw error when request fails", async () => {
-      const messageData: ChatMessageValidationSchema = {
-        message: "Test message",
-      };
-
-      const mockError = new Error("Network error");
-      (httpService.post as Mock).mockRejectedValue(mockError);
-
-      await expect(chatService.sendMessage(messageData)).rejects.toThrow(
-        "Network error",
+      (httpService.stream as Mock).mockRejectedValue(
+        new Error("Network error"),
       );
-      expect(httpService.post).toHaveBeenCalledTimes(1);
+
+      await expect(
+        chatService.streamMessage({ message: "Test" }, { onEvent: vi.fn() }),
+      ).rejects.toThrow("Network error");
     });
   });
 

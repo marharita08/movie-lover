@@ -161,6 +161,8 @@ export const en: Record<TranslationKey, string> = {
   [TranslationKey.AI_CHAT_INPUT_ARIA]: "Message input",
   [TranslationKey.AI_CHAT_SEND_ARIA]: "Send message",
   [TranslationKey.AI_CHAT_NO_MESSAGES]: "No messages yet",
+  [TranslationKey.AI_CHAT_TOO_MANY_REQUESTS]:
+    "Too many messages. Please wait a minute and try again.",
   [TranslationKey.LISTS_TITLE]: "Lists",
   [TranslationKey.LISTS_CREATE_LIST]: "Create List",
   [TranslationKey.LISTS_AI_LIMIT_INFO]:
@@ -177,6 +179,7 @@ export const en: Record<TranslationKey, string> = {
     "Upload your IMDB export file to create a list and unlock detailed analytics about your movie collection.",
   [TranslationKey.LISTS_VIEW_DETAILS]: "View list details",
   [TranslationKey.LISTS_PROCESSING]: "Processing...",
+  [TranslationKey.LISTS_TOTAL_ITEMS]: "Items: {{count}}",
   [TranslationKey.LISTS_ERROR_TITLE]:
     "An error occurred while processing your list.",
   [TranslationKey.LISTS_ERROR_RETRY]:
@@ -281,8 +284,11 @@ export const en: Record<TranslationKey, string> = {
   [TranslationKey.VALIDATION_LIST_NAME_REQUIRED]: "List name is required",
   [TranslationKey.VALIDATION_NAME_MAX]: "Name must be at most 255 characters",
   [TranslationKey.VALIDATION_FILE_REQUIRED]: "File is required",
-  [TranslationKey.VALIDATION_FILE_ID_INVALID]: "Invalid file id",
+  [TranslationKey.VALIDATION_FILE_TOO_LARGE]: "File must be smaller than 5 MB",
+  [TranslationKey.VALIDATION_FILE_INVALID_TYPE]: "Only .csv files are allowed",
   [TranslationKey.VALIDATION_MESSAGE_REQUIRED]: "Message cannot be empty",
+  [TranslationKey.VALIDATION_MESSAGE_MAX]:
+    "Message must be at most 1000 characters",
   [TranslationKey.USER_PROFILE_UPDATE_SUCCESS]:
     "Your profile data has been updated successfully",
   [TranslationKey.LANG_EN]: "English",

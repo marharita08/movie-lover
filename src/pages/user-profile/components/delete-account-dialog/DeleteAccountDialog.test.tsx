@@ -3,13 +3,14 @@ import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { en } from "@/const/translations/en";
-import { useDeleteAccount } from "@/hooks";
+import { useCurrentUser, useDeleteAccount } from "@/hooks";
 
 import { DeleteAccountDialog } from "./DeleteAccountDialog";
 
 vi.mock("@/hooks", () => ({
   useTranslation: () => ({ t: (k: keyof typeof en) => en[k] || k }),
   useDeleteAccount: vi.fn(),
+  useCurrentUser: vi.fn(),
 }));
 
 vi.mock("@/components", async () => {
@@ -82,6 +83,9 @@ vi.mock("@/components", async () => {
     DialogTitle: ({ children }: { children: React.ReactNode }) => (
       <div>{children}</div>
     ),
+    DialogDescription: ({ children }: { children: React.ReactNode }) => (
+      <div>{children}</div>
+    ),
     Loading: ({ size }: { size: string }) => (
       <div data-testid="loading" data-size={size} />
     ),
@@ -112,6 +116,9 @@ describe("DeleteAccountDialog", () => {
     vi.mocked(useDeleteAccount).mockReturnValue({
       mutate,
       isPending: false,
+    } as never);
+    vi.mocked(useCurrentUser).mockReturnValue({
+      data: { id: "user-1" },
     } as never);
   });
 
@@ -144,7 +151,7 @@ describe("DeleteAccountDialog", () => {
     openDialog();
     fireEvent.click(getConfirmButton());
     expect(mutate).toHaveBeenCalledWith(
-      undefined,
+      "user-1",
       expect.objectContaining({ onSuccess: expect.any(Function) }),
     );
   });

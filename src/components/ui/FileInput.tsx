@@ -18,11 +18,16 @@ export const FileInput: React.FC<FileInputProps> = ({
   const [isDragging, setIsDragging] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  const hasValidExtension = (file: File) =>
+    validTypes.some((type) =>
+      file.name.toLowerCase().endsWith(`.${type.toLowerCase()}`),
+    );
+
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    if (validTypes.some((type) => file.type.indexOf(type) !== -1)) {
+    if (hasValidExtension(file)) {
       onChange(file);
     } else {
       toast({
@@ -43,7 +48,7 @@ export const FileInput: React.FC<FileInputProps> = ({
     const file = event.dataTransfer.files[0];
     if (!file) return;
 
-    if (validTypes.some((type) => file.type.indexOf(type) !== -1)) {
+    if (hasValidExtension(file)) {
       onChange(file);
     } else {
       toast({
@@ -117,7 +122,7 @@ export const FileInput: React.FC<FileInputProps> = ({
       <input
         ref={fileInputRef}
         type="file"
-        accept={validTypes.join(",")}
+        accept={validTypes.map((type) => `.${type}`).join(",")}
         onChange={handleChange}
         className="hidden"
       />

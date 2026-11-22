@@ -9,6 +9,7 @@ import { useCreateList, useListPolling } from "@/hooks";
 import { CreateList } from "./CreateList";
 
 const mockNavigate = vi.fn();
+const mockFile = new File(["content"], "ratings.csv", { type: "text/csv" });
 
 vi.mock("react-router-dom", () => ({
   useNavigate: () => mockNavigate,
@@ -52,16 +53,13 @@ vi.mock("@/components", async () => {
     Label: ({ children }: { children: React.ReactNode }) => (
       <label>{children}</label>
     ),
-    FileUploader: ({
-      setFileId,
-    }: {
-      setFileId: (id: string | null) => void;
-    }) => {
-      React.useEffect(() => {
-        setFileId("12345678-1234-1234-1234-123456789012");
-      }, [setFileId]);
-      return <div data-testid="file-uploader" />;
-    },
+    FileUploader: ({ onChange }: { onChange: (file: File | null) => void }) => (
+      <button
+        type="button"
+        data-testid="file-uploader"
+        onClick={() => onChange(mockFile)}
+      />
+    ),
     CreateListLoading: () => <div data-testid="create-list-loading" />,
     Sphere: () => null,
   };
@@ -124,14 +122,16 @@ describe("CreateList", () => {
     render(<CreateList />);
     await user.click(screen.getByTestId("create-list-submit"));
     await waitFor(() =>
-      expect(screen.getByTestId("input-error")).toBeInTheDocument(),
+      expect(screen.getAllByTestId("input-error")).toHaveLength(2),
     );
+    expect(mutate).not.toHaveBeenCalled();
   });
 
   it("calls mutate with form data on valid submit", async () => {
     render(<CreateList />);
 
     await user.type(screen.getByLabelText("Name"), "My List");
+    await user.click(screen.getByTestId("file-uploader"));
 
     fireEvent.submit(screen.getByRole("form", { name: "create-list-form" }));
 
@@ -139,7 +139,7 @@ describe("CreateList", () => {
       expect(mutate).toHaveBeenCalledWith(
         expect.objectContaining({
           name: "My List",
-          fileId: "12345678-1234-1234-1234-123456789012",
+          file: mockFile,
         }),
         expect.objectContaining({ onSuccess: expect.any(Function) }),
       ),

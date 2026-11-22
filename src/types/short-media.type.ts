@@ -6,4 +6,6 @@ export interface ShortMedia {
   title: string;
   type: MediaType;
   imdbId?: string | null;
+  reason?: string;
+  inLibrary?: boolean;
 }

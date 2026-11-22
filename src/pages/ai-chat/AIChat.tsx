@@ -1,5 +1,4 @@
 import { AlertTriangleIcon } from "lucide-react";
-import { useState } from "react";
 
 import {
   Popover,
@@ -8,12 +7,12 @@ import {
   Separator,
 } from "@/components";
 import { TranslationKey } from "@/const";
-import { useLists, useTranslation } from "@/hooks";
+import { useChatStream, useLists, useTranslation } from "@/hooks";
 
 import { ClearChatDialog, MessageInput, MessageList } from "./components";
 
 export const AIChat = () => {
-  const [pendingMessage, setPendingMessage] = useState<string | null>(null);
+  const { state: stream, send } = useChatStream();
   const { data: lists } = useLists({});
   const { t } = useTranslation();
 
@@ -52,14 +51,11 @@ export const AIChat = () => {
 
       <Separator />
 
-      <MessageList pendingMessage={pendingMessage} />
+      <MessageList stream={stream} />
 
       <Separator />
 
-      <MessageInput
-        pendingMessage={pendingMessage}
-        onPendingMessageChange={setPendingMessage}
-      />
+      <MessageInput isStreaming={stream.isStreaming} onSend={send} />
     </div>
   );
 };

@@ -2,7 +2,6 @@ import { CircleXIcon } from "lucide-react";
 import { generatePath, Link } from "react-router-dom";
 
 import { Button } from "@/components";
-import { FilePreview } from "@/components";
 import { RouterKey, TranslationKey } from "@/const";
 import { ListStatus } from "@/const/list-status";
 import { useTranslation } from "@/hooks";
@@ -23,7 +22,15 @@ export const ListCard: React.FC<ListCardProps> = ({ list }) => {
         <p className="text-lg font-bold">{list.name}</p>
         <DeleteListDialog listName={list.name} listId={list.id} />
       </div>
-      <FilePreview fileId={list.fileId} />
+      <p
+        className="text-muted-foreground text-sm"
+        data-testid="list-total-items"
+      >
+        {t(TranslationKey.LISTS_TOTAL_ITEMS).replace(
+          "{{count}}",
+          String(list.totalItems),
+        )}
+      </p>
       <div>
         {list.status === ListStatus.COMPLETED && (
           <Button variant="ghost" asChild>

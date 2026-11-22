@@ -4,6 +4,7 @@ export * from "./use-app-form/useAppForm";
 export * from "./use-app-infinite-query/useAppInfiniteQuery";
 export * from "./use-app-mutation/useAppMutation";
 export * from "./use-app-query/useAppQuery";
+export * from "./use-chat-stream/useChatStream";
 export * from "./use-debounce/useDebounce";
 export * from "./use-is-mobile/useIsMobile";
 export * from "./use-otp-countdown/useOtpCountdown";

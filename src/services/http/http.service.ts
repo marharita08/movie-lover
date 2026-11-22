@@ -1,8 +1,25 @@
-import { RouterKey } from "@/const";
+import { HttpStatus, RouterKey } from "@/const";
 import { useAccessTokenStore } from "@/store/access-token.store";
 import { HttpException, type HttpExceptionBody } from "@/types";
 
+import { readEventStream, type ServerSentEvent } from "./event-stream";
+
+export type { ServerSentEvent } from "./event-stream";
+
 type HttpMethod = "GET" | "POST" | "PATCH" | "DELETE";
+
+const EVENT_STREAM_CONTENT_TYPE = "text/event-stream";
+
+export interface StreamOptions {
+  onEvent: (event: ServerSentEvent) => void;
+  signal?: AbortSignal;
+}
+
+export interface UploadOptions {
+  onUploadProgress?: (progress: number) => void;
+  signal?: AbortSignal;
+  fields?: Record<string, string>;
+}
 
 export type QueryParams =
   | Record<string, string | number | boolean | null | undefined>
@@ -84,7 +101,7 @@ export class HttpService {
     });
 
     if (
-      response.status === 401 &&
+      response.status === HttpStatus.UNAUTHORIZED &&
       !config.retry &&
       !url.includes(RouterKey.LOGIN)
     ) {
@@ -186,17 +203,68 @@ export class HttpService {
     });
   }
 
+  /** Sends a JSON POST request and passes every server-sent event of the response to `options.onEvent`. */
+  async stream<TBody>(
+    url: string,
+    body: TBody,
+    options: StreamOptions,
+    retry = false,
+  ): Promise<void> {
+    const headers: Record<string, string> = {
+      "Content-Type": "application/json",
+      Accept: EVENT_STREAM_CONTENT_TYPE,
+    };
+
+    if (this.accessToken) {
+      headers.Authorization = `Bearer ${this.accessToken}`;
+    }
+
+    const response = await fetch(`${this.baseUrl}${url}`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify(body),
+      credentials: "include",
+      signal: options.signal,
+    });
+
+    if (response.status === HttpStatus.UNAUTHORIZED && !retry) {
+      try {
+        this.accessToken = await this.refreshToken();
+      } catch {
+        this.accessToken = undefined;
+        throw new Error("Unauthorized");
+      }
+
+      return this.stream(url, body, options, true);
+    }
+
+    const contentType = response.headers.get("Content-Type") ?? "";
+
+    if (
+      !response.ok ||
+      !contentType.includes(EVENT_STREAM_CONTENT_TYPE) ||
+      !response.body
+    ) {
+      const errorBody = contentType.includes("application/json")
+        ? await response.json()
+        : await response.text();
+      throw new HttpException(response, errorBody as HttpExceptionBody);
+    }
+
+    await readEventStream(response.body, options.onEvent);
+  }
+
   async upload<TResponse>(
     url: string,
     file: File,
     fieldName: string = "file",
     params?: QueryParams,
-    options?: {
-      onUploadProgress?: (progress: number) => void;
-      signal?: AbortSignal;
-    },
+    options?: UploadOptions,
   ): Promise<TResponse> {
     const formData = new FormData();
+    Object.entries(options?.fields ?? {}).forEach(([key, value]) =>
+      formData.append(key, value),
+    );
     formData.append(fieldName, file);
 
     return new Promise((resolve, reject) => {
@@ -224,7 +292,10 @@ export class HttpService {
             ? JSON.parse(xhr.responseText)
             : xhr.responseText;
 
-          if (xhr.status === 401 && !url.includes(RouterKey.LOGIN)) {
+          if (
+            xhr.status === HttpStatus.UNAUTHORIZED &&
+            !url.includes(RouterKey.LOGIN)
+          ) {
             try {
               const newAccessToken = await this.refreshToken();
               this.accessToken = newAccessToken;
