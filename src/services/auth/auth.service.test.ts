@@ -131,9 +131,9 @@ describe("AuthService", () => {
     it("calls httpService.delete with correct url", async () => {
       vi.mocked(httpService.delete).mockResolvedValue(undefined);
 
-      await authService.deleteAccount();
+      await authService.deleteAccount("user-1");
 
-      expect(httpService.delete).toHaveBeenCalledWith("/auth/user");
+      expect(httpService.delete).toHaveBeenCalledWith("/auth/user/user-1");
     });
   });
 

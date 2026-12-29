@@ -206,4 +206,107 @@ describe("HttpService", () => {
       expect(fetch).toHaveBeenCalledTimes(1);
     });
   });
+
+  describe("stream", () => {
+    const streamResponse = (chunks: string[], status = 200) => {
+      const encoder = new TextEncoder();
+      return {
+        status,
+        ok: status >= 200 && status < 300,
+        headers: { get: () => "text/event-stream" },
+        body: new ReadableStream<Uint8Array>({
+          start(controller) {
+            chunks.forEach((chunk) =>
+              controller.enqueue(encoder.encode(chunk)),
+            );
+            controller.close();
+          },
+        }),
+      };
+    };
+
+    it("emits events split across chunks", async () => {
+      vi.stubGlobal(
+        "fetch",
+        vi
+          .fn()
+          .mockResolvedValue(
+            streamResponse([
+              '\nevent: delta\ndata: {"te',
+              'xt":"Hel"}\n\nevent: delta\ndata: {"text":"lo"}\n\n',
+            ]),
+          ),
+      );
+      const onEvent = vi.fn();
+
+      await httpService.stream("/chat/message", { message: "hi" }, { onEvent });
+
+      expect(onEvent.mock.calls).toEqual([
+        [{ type: "delta", data: { text: "Hel" } }],
+        [{ type: "delta", data: { text: "lo" } }],
+      ]);
+    });
+
+    it("sends a POST request with JSON body", async () => {
+      mockGetState("token");
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue(streamResponse([])));
+
+      await httpService.stream(
+        "/chat/message",
+        { message: "hi" },
+        { onEvent: vi.fn() },
+      );
+
+      expect(fetch).toHaveBeenCalledWith(
+        "http://localhost:3000/chat/message",
+        expect.objectContaining({
+          method: "POST",
+          body: JSON.stringify({ message: "hi" }),
+          headers: expect.objectContaining({ Authorization: "Bearer token" }),
+        }),
+      );
+    });
+
+    it("refreshes token and retries on 401", async () => {
+      const { setAccessToken } = mockGetState("old-token");
+      vi.stubGlobal(
+        "fetch",
+        vi
+          .fn()
+          .mockResolvedValueOnce({
+            status: 401,
+            ok: false,
+            headers: { get: () => "application/json" },
+            json: () => Promise.resolve({}),
+          })
+          .mockResolvedValueOnce({
+            status: 200,
+            ok: true,
+            headers: { get: () => "application/json" },
+            json: () => Promise.resolve({ accessToken: "new-token" }),
+          })
+          .mockResolvedValueOnce(
+            streamResponse(['event: done\ndata: {"id":"1"}\n\n']),
+          ),
+      );
+      const onEvent = vi.fn();
+
+      await httpService.stream("/chat/message", { message: "hi" }, { onEvent });
+
+      expect(setAccessToken).toHaveBeenCalledWith("new-token");
+      expect(onEvent).toHaveBeenCalledWith({ type: "done", data: { id: "1" } });
+    });
+
+    it("throws HttpException for a non-stream error response", async () => {
+      vi.stubGlobal("fetch", mockFetch(429, { message: "Too Many Requests" }));
+
+      await expect(
+        httpService.stream(
+          "/chat/message",
+          { message: "hi" },
+          { onEvent: vi.fn() },
+        ),
+      ).rejects.toMatchObject({ body: { message: "Too Many Requests" } });
+    });
+  });
 });

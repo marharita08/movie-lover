@@ -3,18 +3,21 @@ import { useEffect, useMemo, useRef } from "react";
 import { useInView } from "react-intersection-observer";
 import { useLocation } from "react-router-dom";
 
-import { Loading, LoadingBubbles } from "@/components";
+import { Loading, LoadingBubbles, MediaList } from "@/components";
 import { MessageAuthor, TranslationKey } from "@/const";
-import { useChatHistory, useTranslation } from "@/hooks";
+import { type ChatStreamState, useChatHistory, useTranslation } from "@/hooks";
 import { type ChatMessageResponse } from "@/types";
+import { getThoughtTitle } from "@/utils";
 
 import { MessageItem } from "../message-item/MessageItem";
 
+const STREAMING_MESSAGE_ID = "__streaming__";
+
 interface MessageListProps {
-  pendingMessage?: string | null;
+  stream: ChatStreamState;
 }
 
-export const MessageList = ({ pendingMessage }: MessageListProps) => {
+export const MessageList = ({ stream }: MessageListProps) => {
   const { t } = useTranslation();
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -96,23 +99,29 @@ export const MessageList = ({ pendingMessage }: MessageListProps) => {
     }
   }, [allMessages]);
 
+  const isStreamInHistory =
+    !!stream.userMessage &&
+    allMessages.some((message) => message.id === stream.userMessage?.id);
+  const streamUserMessage = isStreamInHistory ? null : stream.userMessage;
+
   useEffect(() => {
-    if (pendingMessage && isInitialScrollDone.current) {
+    if (streamUserMessage && isInitialScrollDone.current) {
       setTimeout(() => {
         messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
       }, 0);
     }
-  }, [pendingMessage]);
+  }, [streamUserMessage, stream.text, stream.mediaItems, stream.thinking]);
 
-  const optimisticUserMessage: ChatMessageResponse | null = pendingMessage
-    ? {
-        id: "__optimistic__",
-        text: pendingMessage,
-        author: MessageAuthor.USER,
-        mediaItems: null,
-        createdAt: new Date().toISOString(),
-      }
-    : null;
+  const streamingAssistantMessage: ChatMessageResponse | null =
+    streamUserMessage && stream.text
+      ? {
+          id: STREAMING_MESSAGE_ID,
+          text: stream.text,
+          author: MessageAuthor.ASSISTANT,
+          mediaItems: stream.mediaItems,
+          createdAt: new Date().toISOString(),
+        }
+      : null;
 
   if (isLoading) {
     return (
@@ -122,7 +131,7 @@ export const MessageList = ({ pendingMessage }: MessageListProps) => {
     );
   }
 
-  if (allMessages.length === 0 && !pendingMessage) {
+  if (allMessages.length === 0 && !streamUserMessage) {
     return (
       <div className="flex flex-1 items-center justify-center overflow-hidden">
         <p className="text-muted-foreground" data-testid="no-messages">
@@ -149,16 +158,30 @@ export const MessageList = ({ pendingMessage }: MessageListProps) => {
           <MessageItem key={message.id} message={message} />
         ))}
 
-        {optimisticUserMessage && (
-          <MessageItem message={optimisticUserMessage} />
+        {streamUserMessage && <MessageItem message={streamUserMessage} />}
+
+        {streamingAssistantMessage && (
+          <MessageItem message={streamingAssistantMessage} />
         )}
 
-        {pendingMessage && (
+        {streamUserMessage && !streamingAssistantMessage && (
           <div className="flex justify-start gap-3">
             <div className="bg-primary text-primary-foreground flex h-8 w-8 shrink-0 items-center justify-center rounded-full">
               <Bot className="h-5 w-5" />
             </div>
-            <LoadingBubbles />
+            <div className="w-[80%] max-w-[80%] space-y-3">
+              <LoadingBubbles
+                label={
+                  stream.thinking ? getThoughtTitle(stream.thinking) : undefined
+                }
+              />
+              {stream.mediaItems && stream.mediaItems.length > 0 && (
+                <MediaList
+                  medias={stream.mediaItems}
+                  storageKey={STREAMING_MESSAGE_ID}
+                />
+              )}
+            </div>
           </div>
         )}
       </div>

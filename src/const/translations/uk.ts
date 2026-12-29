@@ -165,6 +165,8 @@ export const uk: Record<TranslationKey, string> = {
   [TranslationKey.AI_CHAT_INPUT_ARIA]: "Поле вводу повідомлення",
   [TranslationKey.AI_CHAT_SEND_ARIA]: "Надіслати повідомлення",
   [TranslationKey.AI_CHAT_NO_MESSAGES]: "Поки що немає повідомлень",
+  [TranslationKey.AI_CHAT_TOO_MANY_REQUESTS]:
+    "Забагато повідомлень. Зачекайте хвилину і спробуйте ще раз.",
   [TranslationKey.LISTS_TITLE]: "Списки",
   [TranslationKey.LISTS_CREATE_LIST]: "Створити список",
   [TranslationKey.LISTS_AI_LIMIT_INFO]:
@@ -291,9 +293,12 @@ export const uk: Record<TranslationKey, string> = {
   [TranslationKey.VALIDATION_NAME_MAX]:
     "Назва повинна містити не більше 255 символів",
   [TranslationKey.VALIDATION_FILE_REQUIRED]: "Файл обов'язковий",
-  [TranslationKey.VALIDATION_FILE_ID_INVALID]: "Невірний ID файлу",
+  [TranslationKey.VALIDATION_FILE_TOO_LARGE]: "Файл має бути меншим за 5 МБ",
+  [TranslationKey.VALIDATION_FILE_INVALID_TYPE]: "Дозволені лише файли .csv",
   [TranslationKey.VALIDATION_MESSAGE_REQUIRED]:
     "Повідомлення не може бути порожнім",
+  [TranslationKey.VALIDATION_MESSAGE_MAX]:
+    "Повідомлення має містити не більше 1000 символів",
   [TranslationKey.USER_PROFILE_UPDATE_SUCCESS]:
     "Дані вашого профілю успішно оновлено",
   [TranslationKey.LANG_EN]: "Англійська",

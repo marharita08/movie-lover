@@ -12,15 +12,18 @@ import {
   Loading,
 } from "@/components";
 import { TranslationKey } from "@/const";
-import { useDeleteAccount, useTranslation } from "@/hooks";
+import { useCurrentUser, useDeleteAccount, useTranslation } from "@/hooks";
 
 export const DeleteAccountDialog = () => {
   const [isOpen, setIsOpen] = useState(false);
   const { mutate: deleteAccount, isPending: isDeleting } = useDeleteAccount();
+  const { data: currentUser } = useCurrentUser();
   const { t } = useTranslation();
 
   const handleConfirm = () => {
-    deleteAccount(undefined, {
+    if (!currentUser) return;
+
+    deleteAccount(currentUser.id, {
       onSuccess: () => setIsOpen(false),
     });
   };

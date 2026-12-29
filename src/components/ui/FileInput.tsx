@@ -18,11 +18,16 @@ export const FileInput: React.FC<FileInputProps> = ({
   const [isDragging, setIsDragging] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  const hasValidExtension = (file: File) =>
+    validTypes.some((type) =>
+      file.name.toLowerCase().endsWith(`.${type.toLowerCase()}`),
+    );
+
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    if (validTypes.some((type) => file.type.indexOf(type) !== -1)) {
+    if (hasValidExtension(file)) {
       onChange(file);
     } else {
       toast({
@@ -36,14 +41,14 @@ export const FileInput: React.FC<FileInputProps> = ({
     }
   };
 
-  const handleDrop = (event: React.DragEvent<HTMLDivElement>) => {
+  const handleDrop = (event: React.DragEvent<HTMLButtonElement>) => {
     event.preventDefault();
     setIsDragging(false);
 
     const file = event.dataTransfer.files[0];
     if (!file) return;
 
-    if (validTypes.some((type) => file.type.indexOf(type) !== -1)) {
+    if (hasValidExtension(file)) {
       onChange(file);
     } else {
       toast({
@@ -57,7 +62,7 @@ export const FileInput: React.FC<FileInputProps> = ({
     }
   };
 
-  const handleDragOver = (event: React.DragEvent<HTMLDivElement>) => {
+  const handleDragOver = (event: React.DragEvent<HTMLButtonElement>) => {
     event.preventDefault();
     setIsDragging(true);
   };
@@ -69,9 +74,10 @@ export const FileInput: React.FC<FileInputProps> = ({
   };
 
   return (
-    <div
+    <button
+      type="button"
       className={cn(
-        "bg-card h-32 cursor-pointer rounded-lg border border-neutral-300 p-4 text-center",
+        "bg-card h-32 w-full cursor-pointer rounded-lg border border-neutral-300 p-4 text-center",
         isDragging && "border-primary",
       )}
       onClick={openFileDialog}
@@ -116,10 +122,10 @@ export const FileInput: React.FC<FileInputProps> = ({
       <input
         ref={fileInputRef}
         type="file"
-        accept={validTypes.join(",")}
+        accept={validTypes.map((type) => `.${type}`).join(",")}
         onChange={handleChange}
         className="hidden"
       />
-    </div>
+    </button>
   );
 };

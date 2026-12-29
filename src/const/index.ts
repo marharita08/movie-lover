@@ -1,4 +1,5 @@
 export * from "./email-regex";
+export * from "./http-status";
 export * from "./imdb-url";
 export * from "./language";
 export * from "./list-status";

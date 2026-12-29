@@ -16,7 +16,7 @@ const createFile = (name: string, type: string) =>
 
 describe("FileInput", () => {
   const onChange = vi.fn();
-  const validTypes = ["image/png", "image/jpeg"];
+  const validTypes = ["png", "csv"];
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -29,12 +29,23 @@ describe("FileInput", () => {
 
   it("shows valid types in hint", () => {
     render(<FileInput onChange={onChange} validTypes={validTypes} />);
-    expect(screen.getByTestId("file-types")).toHaveTextContent(
-      /image\/png, image\/jpeg/,
-    );
+    expect(screen.getByTestId("file-types")).toHaveTextContent(/png, csv/);
   });
 
   describe("handleChange", () => {
+    it("accepts a csv file regardless of its MIME type", () => {
+      render(<FileInput onChange={onChange} validTypes={validTypes} />);
+      const input = document.querySelector(
+        'input[type="file"]',
+      ) as HTMLInputElement;
+      const file = createFile("ratings.CSV", "application/vnd.ms-excel");
+
+      fireEvent.change(input, { target: { files: [file] } });
+
+      expect(onChange).toHaveBeenCalledWith(file);
+      expect(toast).not.toHaveBeenCalled();
+    });
+
     it("calls onChange with valid file", () => {
       render(<FileInput onChange={onChange} validTypes={validTypes} />);
       const input = document.querySelector(

@@ -4,7 +4,6 @@ import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { en } from "@/const/translations/en";
-import { useSendMessage } from "@/hooks";
 
 import { MessageInput } from "./MessageInput";
 
@@ -17,7 +16,7 @@ vi.mock("@/hooks", async () => {
   const { zodResolver } = await import("@hookform/resolvers/zod");
   return {
     useTranslation: () => ({ t: (k: keyof typeof en) => en[k] || k }),
-    useSendMessage: vi.fn(),
+    useIsMobile: () => false,
     useAppForm: ({
       schema,
       defaultValues,
@@ -66,36 +65,23 @@ vi.mock("@/components", async () => {
 });
 
 describe("MessageInput", () => {
-  const mutate = vi.fn();
-  const mockOnPendingMessageChange = vi.fn();
+  const onSend = vi.fn();
   const user = userEvent.setup();
 
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(useSendMessage).mockReturnValue({
-      mutate,
-      isPending: false,
-    } as never);
   });
 
-  const renderComponent = (pendingMessage: string | null = null) => {
-    return render(
-      <MessageInput
-        pendingMessage={pendingMessage}
-        onPendingMessageChange={mockOnPendingMessageChange}
-      />,
-    );
-  };
+  const renderComponent = (isStreaming = false) =>
+    render(<MessageInput isStreaming={isStreaming} onSend={onSend} />);
 
   describe("Rendering", () => {
     it("should render textarea with correct placeholder", () => {
       renderComponent();
 
-      const textarea = screen.getByTestId("message-textarea");
-      expect(textarea).toBeInTheDocument();
-      expect(textarea).toHaveAttribute(
+      expect(screen.getByTestId("message-textarea")).toHaveAttribute(
         "placeholder",
-        "Ask for recommendations... (e.g., 'Recommend me something similar to Inception')",
+        en.AI_CHAT_INPUT_PLACEHOLDER,
       );
     });
 
@@ -114,8 +100,8 @@ describe("MessageInput", () => {
   });
 
   describe("Disabled state", () => {
-    it("should disable textarea when pendingMessage exists", () => {
-      renderComponent("Pending...");
+    it("should disable textarea while streaming", () => {
+      renderComponent(true);
 
       expect(screen.getByTestId("message-textarea")).toBeDisabled();
     });
@@ -126,8 +112,8 @@ describe("MessageInput", () => {
       expect(screen.getByTestId("send-button")).toBeDisabled();
     });
 
-    it("should disable button when pendingMessage exists", () => {
-      renderComponent("Pending...");
+    it("should disable button while streaming", () => {
+      renderComponent(true);
 
       expect(screen.getByTestId("send-button")).toBeDisabled();
     });
@@ -135,8 +121,7 @@ describe("MessageInput", () => {
     it("should enable button when message is valid", async () => {
       renderComponent();
 
-      const textarea = screen.getByTestId("message-textarea");
-      await user.type(textarea, "Valid message");
+      await user.type(screen.getByTestId("message-textarea"), "Valid message");
 
       await waitFor(() => {
         expect(screen.getByTestId("send-button")).not.toBeDisabled();
@@ -145,108 +130,61 @@ describe("MessageInput", () => {
   });
 
   describe("Form submission", () => {
-    it("should send message on form submit", async () => {
-      renderComponent();
-
-      const textarea = screen.getByTestId("message-textarea");
-      await user.type(textarea, "Test message");
-
-      const button = screen.getByTestId("send-button");
-      await user.click(button);
-
-      await waitFor(() => {
-        expect(mockOnPendingMessageChange).toHaveBeenCalledWith("Test message");
-        expect(mutate).toHaveBeenCalledWith(
-          { message: "Test message" },
-          expect.objectContaining({
-            onSuccess: expect.any(Function),
-            onSettled: expect.any(Function),
-          }),
-        );
-      });
-    });
-
-    it("should trim message before sending", async () => {
+    it("should send trimmed message and clear the input", async () => {
       renderComponent();
 
       const textarea = screen.getByTestId("message-textarea");
       await user.type(textarea, "  Test message  ");
-
-      const button = screen.getByTestId("send-button");
-      await user.click(button);
+      await user.click(screen.getByTestId("send-button"));
 
       await waitFor(() => {
-        expect(mutate).toHaveBeenCalledWith(
-          { message: "Test message" },
-          expect.objectContaining({
-            onSuccess: expect.any(Function),
-            onSettled: expect.any(Function),
-          }),
-        );
+        expect(onSend).toHaveBeenCalledWith("Test message", {
+          onFailed: expect.any(Function),
+        });
       });
+      expect(textarea).toHaveValue("");
     });
 
     it("should not send empty message", async () => {
       renderComponent();
 
-      const button = screen.getByTestId("send-button");
-      await user.click(button);
+      await user.click(screen.getByTestId("send-button"));
 
-      expect(mutate).not.toHaveBeenCalled();
+      expect(onSend).not.toHaveBeenCalled();
     });
 
-    it("should not send message when pendingMessage exists", async () => {
-      renderComponent("Pending...");
-
-      const textarea = screen.getByTestId("message-textarea");
-      await user.type(textarea, "Test message");
-
-      const button = screen.getByTestId("send-button");
-      await user.click(button);
-
-      expect(mutate).not.toHaveBeenCalled();
-    });
-
-    it("should reset form on successful send", async () => {
+    it("should restore the message when sending fails", async () => {
       renderComponent();
 
       const textarea = screen.getByTestId("message-textarea");
       await user.type(textarea, "Test message");
-
-      const button = screen.getByTestId("send-button");
-      await user.click(button);
+      await user.click(screen.getByTestId("send-button"));
 
       await waitFor(() => {
-        expect(mutate).toHaveBeenCalled();
+        expect(onSend).toHaveBeenCalled();
       });
 
-      const onSuccess = mutate.mock.calls[0][1].onSuccess;
       await act(async () => {
-        onSuccess();
+        onSend.mock.calls[0][1].onFailed();
       });
 
-      await waitFor(() => {
-        expect(textarea).toHaveValue("");
-      });
+      expect(textarea).toHaveValue("Test message");
     });
 
-    it("should clear pending message on settled", async () => {
+    it("should show an error for a too long message", async () => {
       renderComponent();
 
       const textarea = screen.getByTestId("message-textarea");
-      await user.type(textarea, "Test message");
-
-      const button = screen.getByTestId("send-button");
-      await user.click(button);
+      await act(async () => {
+        await user.click(textarea);
+        await user.paste("a".repeat(1001));
+      });
+      await user.click(screen.getByTestId("send-button"));
 
       await waitFor(() => {
-        expect(mutate).toHaveBeenCalled();
+        expect(screen.getByTestId("input-error")).toBeInTheDocument();
       });
-
-      const onSettled = mutate.mock.calls[0][1].onSettled;
-      onSettled();
-
-      expect(mockOnPendingMessageChange).toHaveBeenCalledWith(null);
+      expect(onSend).not.toHaveBeenCalled();
     });
   });
 
@@ -254,80 +192,25 @@ describe("MessageInput", () => {
     it("should submit on Enter key", async () => {
       renderComponent();
 
-      const textarea = screen.getByTestId("message-textarea");
-      await user.type(textarea, "Test message{Enter}");
+      await user.type(
+        screen.getByTestId("message-textarea"),
+        "Test message{Enter}",
+      );
 
       await waitFor(() => {
-        expect(mutate).toHaveBeenCalled();
+        expect(onSend).toHaveBeenCalled();
       });
     });
 
     it("should not submit on Shift+Enter", async () => {
       renderComponent();
 
-      const textarea = screen.getByTestId("message-textarea");
-      await user.type(textarea, "Test message{Shift>}{Enter}{/Shift}");
+      await user.type(
+        screen.getByTestId("message-textarea"),
+        "Test message{Shift>}{Enter}{/Shift}",
+      );
 
-      expect(mutate).not.toHaveBeenCalled();
-    });
-  });
-
-  describe("Integration scenarios", () => {
-    it("should handle full message send workflow", async () => {
-      renderComponent();
-
-      const textarea = screen.getByTestId("message-textarea");
-      await user.type(textarea, "Hello AI");
-
-      const button = screen.getByTestId("send-button");
-      await user.click(button);
-
-      await waitFor(() => {
-        expect(mockOnPendingMessageChange).toHaveBeenCalledWith("Hello AI");
-        expect(mutate).toHaveBeenCalled();
-      });
-
-      const { onSuccess, onSettled } = mutate.mock.calls[0][1];
-
-      await act(async () => {
-        onSuccess();
-      });
-
-      await waitFor(() => {
-        expect(textarea).toHaveValue("");
-      });
-
-      await act(async () => {
-        onSettled();
-      });
-
-      expect(mockOnPendingMessageChange).toHaveBeenCalledWith(null);
-    });
-
-    it("should handle error scenario", async () => {
-      renderComponent();
-
-      const textarea = screen.getByTestId("message-textarea");
-      await user.type(textarea, "Test message");
-
-      const button = screen.getByTestId("send-button");
-      await user.click(button);
-
-      await waitFor(() => {
-        expect(mutate).toHaveBeenCalled();
-      });
-
-      const { onSettled } = mutate.mock.calls[0][1];
-
-      await act(async () => {
-        onSettled();
-      });
-
-      expect(mockOnPendingMessageChange).toHaveBeenCalledWith(null);
-
-      await waitFor(() => {
-        expect(textarea).toHaveValue("Test message");
-      });
+      expect(onSend).not.toHaveBeenCalled();
     });
   });
 });

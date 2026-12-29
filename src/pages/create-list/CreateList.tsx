@@ -1,5 +1,5 @@
 import { ArrowLeftIcon, ListIcon, SaveIcon } from "lucide-react";
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import {
@@ -22,6 +22,7 @@ import {
 import {
   CreateListValidationSchema,
   type CreateListValidationSchemaType,
+  LIST_FILE_EXTENSION,
 } from "./validation";
 
 export const CreateList = () => {
@@ -38,7 +39,6 @@ export const CreateList = () => {
     schema: CreateListValidationSchema,
     defaultValues: {
       name: "",
-      fileId: "",
     },
   });
 
@@ -56,10 +56,13 @@ export const CreateList = () => {
     navigate(-1);
   };
 
-  const setFileId = useCallback((fileId: string | null) => {
-    form.setValue("fileId", fileId ?? "");
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  const handleFileChange = (file: File | null) => {
+    if (file) {
+      form.setValue("file", file, { shouldValidate: true });
+    } else {
+      form.resetField("file");
+    }
+  };
 
   if (createListMutation.isPending || isProcessing || !!processingListId) {
     return <CreateListLoading />;
@@ -99,10 +102,11 @@ export const CreateList = () => {
               {t(TranslationKey.CREATE_LIST_UPLOAD_LABEL)}
             </Label>
             <FileUploader
-              validTypes={["csv"]}
-              fileId={form.watch("fileId")}
-              setFileId={setFileId}
+              validTypes={[LIST_FILE_EXTENSION]}
+              file={form.watch("file") ?? null}
+              onChange={handleFileChange}
             />
+            <InputError error={form.formState.errors.file?.message} />
           </div>
 
           <div className="mt-4 flex justify-end gap-2">
