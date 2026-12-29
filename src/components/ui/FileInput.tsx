@@ -77,7 +77,7 @@ export const FileInput: React.FC<FileInputProps> = ({
     <button
       type="button"
       className={cn(
-        "bg-card h-32 cursor-pointer rounded-lg border border-neutral-300 p-4 text-center",
+        "bg-card h-32 w-full cursor-pointer rounded-lg border border-neutral-300 p-4 text-center",
         isDragging && "border-primary",
       )}
       onClick={openFileDialog}

@@ -179,7 +179,6 @@ export const en: Record<TranslationKey, string> = {
     "Upload your IMDB export file to create a list and unlock detailed analytics about your movie collection.",
   [TranslationKey.LISTS_VIEW_DETAILS]: "View list details",
   [TranslationKey.LISTS_PROCESSING]: "Processing...",
-  [TranslationKey.LISTS_TOTAL_ITEMS]: "Items: {{count}}",
   [TranslationKey.LISTS_ERROR_TITLE]:
     "An error occurred while processing your list.",
   [TranslationKey.LISTS_ERROR_RETRY]:

@@ -140,10 +140,14 @@ const CreateListLoading = React.forwardRef<HTMLDivElement, LoadingOverlayProps>(
   },
 );
 
-const LoadingBubbles = () => {
+interface LoadingBubblesProps {
+  label?: string;
+}
+
+const LoadingBubbles = ({ label }: LoadingBubblesProps) => {
   return (
-    <div className="bg-muted rounded-lg px-4 py-3">
-      <div className="flex items-center gap-1.5">
+    <div className="bg-muted inline-flex max-w-full items-center gap-3 rounded-lg px-4 py-3">
+      <div className="flex shrink-0 items-center gap-1.5">
         <span
           className="bg-muted-foreground/60 h-2 w-2 animate-bounce rounded-full"
           style={{ animationDelay: "0ms" }}
@@ -157,6 +161,14 @@ const LoadingBubbles = () => {
           style={{ animationDelay: "320ms" }}
         />
       </div>
+      {label && (
+        <span
+          className="text-muted-foreground truncate text-sm"
+          data-testid="loading-bubbles-label"
+        >
+          {label}
+        </span>
+      )}
     </div>
   );
 };

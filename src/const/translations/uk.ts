@@ -183,7 +183,6 @@ export const uk: Record<TranslationKey, string> = {
     "Завантажте файл експорту IMDB, щоб створити список і відкрити детальну аналітику вашої колекції фільмів.",
   [TranslationKey.LISTS_VIEW_DETAILS]: "Переглянути деталі списку",
   [TranslationKey.LISTS_PROCESSING]: "Обробка...",
-  [TranslationKey.LISTS_TOTAL_ITEMS]: "Елементів: {{count}}",
   [TranslationKey.LISTS_ERROR_TITLE]:
     "Під час обробки вашого списку виникла помилка.",
   [TranslationKey.LISTS_ERROR_RETRY]:

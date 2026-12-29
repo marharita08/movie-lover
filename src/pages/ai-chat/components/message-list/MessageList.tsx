@@ -7,6 +7,7 @@ import { Loading, LoadingBubbles, MediaList } from "@/components";
 import { MessageAuthor, TranslationKey } from "@/const";
 import { type ChatStreamState, useChatHistory, useTranslation } from "@/hooks";
 import { type ChatMessageResponse } from "@/types";
+import { getThoughtTitle } from "@/utils";
 
 import { MessageItem } from "../message-item/MessageItem";
 
@@ -169,17 +170,11 @@ export const MessageList = ({ stream }: MessageListProps) => {
               <Bot className="h-5 w-5" />
             </div>
             <div className="w-[80%] max-w-[80%] space-y-3">
-              <div className="flex items-center gap-3">
-                <LoadingBubbles />
-                {stream.thinking && (
-                  <p
-                    className="text-muted-foreground line-clamp-2 text-sm italic"
-                    data-testid="chat-thinking"
-                  >
-                    {stream.thinking}
-                  </p>
-                )}
-              </div>
+              <LoadingBubbles
+                label={
+                  stream.thinking ? getThoughtTitle(stream.thinking) : undefined
+                }
+              />
               {stream.mediaItems && stream.mediaItems.length > 0 && (
                 <MediaList
                   medias={stream.mediaItems}

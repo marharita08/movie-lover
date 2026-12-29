@@ -62,7 +62,7 @@ export const MessageItem: React.FC<MessageItemProps> = ({ message }) => {
                 rehypePlugins={[rehypeSanitize]}
                 components={{
                   p: ({ children }) => (
-                    <p className="my-0.5 last:mb-0">{children}</p>
+                    <p className="my-0.5 whitespace-pre-line last:mb-0">{children}</p>
                   ),
                   ul: ({ children }) => (
                     <ul className="my-1 list-disc pl-4">{children}</ul>

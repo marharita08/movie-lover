@@ -33,13 +33,19 @@ vi.mock("@/hooks", () => ({
 
 vi.mock("@/components", () => ({
   Loading: () => <div data-testid="loading">Loading...</div>,
-  LoadingBubbles: () => <div data-testid="loading-bubbles">Typing...</div>,
+  LoadingBubbles: ({ label }: { label?: string }) => (
+    <div data-testid="loading-bubbles">
+      Typing...
+      {label && <span data-testid="chat-thinking">{label}</span>}
+    </div>
+  ),
   MediaList: () => <div data-testid="stream-media" />,
 }));
 
 vi.mock("@/utils", () => ({
   cn: (...classes: unknown[]) => classes.filter(Boolean).join(" "),
   formatDateTime: (date: string) => `Formatted: ${date}`,
+  getThoughtTitle: (thought: string) => `Title of ${thought}`,
 }));
 
 vi.mock("../message-item/MessageItem", () => ({
@@ -204,14 +210,14 @@ describe("MessageList", () => {
       expect(botIcons.length).toBeGreaterThan(0);
     });
 
-    it("should show thinking status next to loading bubbles", () => {
+    it("should show the thought title inside the loading bubble", () => {
       render(
         <MessageList stream={streamingState({ thinking: "Searching TMDB" })} />,
       );
 
       expect(screen.getByTestId("loading-bubbles")).toBeInTheDocument();
       expect(screen.getByTestId("chat-thinking")).toHaveTextContent(
-        "Searching TMDB",
+        "Title of Searching TMDB",
       );
     });
 

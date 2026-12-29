@@ -57,7 +57,7 @@ export const MessageInput = ({ isStreaming, onSend }: MessageInputProps) => {
                 : TranslationKey.AI_CHAT_INPUT_PLACEHOLDER,
             )}
             disabled={isStreaming}
-            className="max-h-[200px] min-h-[60px] resize-none"
+            className="max-h-50 min-h-15 resize-none"
             rows={2}
             aria-label={t(TranslationKey.AI_CHAT_INPUT_ARIA)}
           />
@@ -65,7 +65,7 @@ export const MessageInput = ({ isStreaming, onSend }: MessageInputProps) => {
             type="submit"
             disabled={!form.watch("message").trim() || isStreaming}
             size="icon"
-            className="h-[60px] w-[60px] shrink-0"
+            className="h-15 w-15 shrink-0"
             aria-label={t(TranslationKey.AI_CHAT_SEND_ARIA)}
           >
             <Send className="h-5 w-5" />
