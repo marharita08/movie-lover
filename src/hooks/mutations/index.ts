@@ -11,5 +11,6 @@ export * from "./use-reset-password-new-password/useResetPasswordNewPassword";
 export * from "./use-reset-password-verify/useResetPasswordVerify";
 export * from "./use-send-otp/useSendOtp";
 export * from "./use-sign-up/useSignUp";
+export * from "./use-update-list/useUpdateList";
 export * from "./use-update-user/useUpdateUser";
 export * from "./use-verify-email/useVerifyEmail";

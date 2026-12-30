@@ -1,4 +1,4 @@
-import { CircleXIcon } from "lucide-react";
+import { AlertTriangleIcon, CircleXIcon, PencilIcon } from "lucide-react";
 import { generatePath, Link } from "react-router-dom";
 
 import { Button } from "@/components";
@@ -28,9 +28,39 @@ export const ListCard: React.FC<ListCardProps> = ({ list }) => {
             {list.totalItems}
           </span>
         </p>
-        <DeleteListDialog listName={list.name} listId={list.id} />
+        <div className="flex shrink-0 items-center">
+          {list.status === ListStatus.PROCESSING ? (
+            <Button
+              variant="ghost"
+              size="icon"
+              disabled
+              aria-label={t(TranslationKey.EDIT_LIST_TITLE)}
+            >
+              <PencilIcon className="h-4 w-4" />
+            </Button>
+          ) : (
+            <Button variant="ghost" size="icon" asChild>
+              <Link
+                to={generatePath(RouterKey.EDIT_LIST, { id: list.id })}
+                aria-label={t(TranslationKey.EDIT_LIST_TITLE)}
+              >
+                <PencilIcon className="h-4 w-4" />
+              </Link>
+            </Button>
+          )}
+          <DeleteListDialog listName={list.name} listId={list.id} />
+        </div>
       </div>
       <div>
+        {list.status === ListStatus.COMPLETED && list.errorMessage && (
+          <div
+            className="bg-warning/10 mb-2 flex items-center gap-2 rounded-md p-3 text-sm"
+            data-testid="list-partial-import"
+          >
+            <AlertTriangleIcon className="h-4 w-4 shrink-0" />
+            {t(TranslationKey.LISTS_PARTIAL_IMPORT)}
+          </div>
+        )}
         {list.status === ListStatus.COMPLETED && (
           <Button variant="ghost" asChild>
             <Link to={generatePath(RouterKey.LIST, { id: list.id })}>

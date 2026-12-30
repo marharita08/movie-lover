@@ -13,7 +13,18 @@ vi.mock("@/hooks", () => ({
 
 vi.mock("react-router-dom", () => ({
   generatePath: (path: string) => path,
-  Link: ({ children }: { children: React.ReactNode }) => <a>{children}</a>,
+  Link: ({
+    children,
+    to,
+    ...props
+  }: {
+    children: React.ReactNode;
+    to: string;
+  }) => (
+    <a href={to} {...props}>
+      {children}
+    </a>
+  ),
 }));
 
 vi.mock("./DeleteListDialog", () => ({
@@ -40,5 +51,27 @@ describe("ListCard", () => {
     expect(count.closest("div")).toContainElement(
       screen.getByTestId("delete-list"),
     );
+  });
+
+  it("links to the edit page", () => {
+    render(<ListCard list={list} />);
+
+    expect(screen.getByRole("link", { name: "Edit List" })).toHaveAttribute(
+      "href",
+      "/edit-list/:id",
+    );
+    expect(screen.queryByTestId("list-partial-import")).not.toBeInTheDocument();
+  });
+
+  it("disables editing while the list is processing", () => {
+    render(<ListCard list={{ ...list, status: ListStatus.PROCESSING }} />);
+
+    expect(screen.getByRole("button", { name: "Edit List" })).toBeDisabled();
+  });
+
+  it("warns about a partially imported list", () => {
+    render(<ListCard list={{ ...list, errorMessage: "boom" }} />);
+
+    expect(screen.getByTestId("list-partial-import")).toBeInTheDocument();
   });
 });

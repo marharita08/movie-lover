@@ -11,6 +11,7 @@ import type {
   PaginatedResponse,
   PersonStatsItem,
   ShortMedia,
+  UpdateListRequest,
 } from "@/types";
 
 import { httpService } from "../http/http.service";
@@ -31,6 +32,20 @@ export class ListService {
 
   async getById(id: string): Promise<ListResponse> {
     return httpService.get<ListResponse>(`/list/${id}`);
+  }
+
+  /** Renames the list and, when `file` is given, uploads it to be merged into the list. */
+  async update({ id, name, file }: UpdateListRequest): Promise<ListResponse> {
+    const url = `/list/${id}`;
+
+    if (!file) {
+      return httpService.patch<ListResponse, { name: string }>(url, { name });
+    }
+
+    return httpService.upload<ListResponse>(url, file, "file", undefined, {
+      fields: { name },
+      method: "PATCH",
+    });
   }
 
   async delete(id: string): Promise<void> {

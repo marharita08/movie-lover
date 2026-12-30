@@ -76,6 +76,11 @@ export const en: Record<TranslationKey, string> = {
   [TranslationKey.FILE_UPLOADER_TO_BROWSE]: "to browse",
   [TranslationKey.FILE_UPLOADER_CLICK_BROWSE]: "click",
   [TranslationKey.FILE_UPLOADER_ONLY_TYPES]: "Only {{types}} files are allowed",
+  [TranslationKey.EDIT_LIST_TITLE]: "Edit List",
+  [TranslationKey.EDIT_LIST_SUBMIT]: "Save",
+  [TranslationKey.EDIT_LIST_FILE_HINT]:
+    "Optional. The list will match the file: new titles will be added, ratings updated, and titles missing from the file removed.",
+  [TranslationKey.EDIT_LIST_LOAD_FAILED]: "Failed to load the list",
   [TranslationKey.DELETE_LIST_CONFIRM_TITLE]: "Delete List",
   [TranslationKey.DELETE_LIST_CONFIRM_TEXT]:
     'Are you sure you want to delete the list "{{listName}}"?',
@@ -183,6 +188,8 @@ export const en: Record<TranslationKey, string> = {
     "An error occurred while processing your list.",
   [TranslationKey.LISTS_ERROR_RETRY]:
     "Please create a new list with valid IMDB list.",
+  [TranslationKey.LISTS_PARTIAL_IMPORT]:
+    "Not all data was imported. Edit the list and upload the file again.",
   [TranslationKey.LIST_ANALYTICS_TITLE]: "Analytics",
   [TranslationKey.COMMON_LOGOUT]: "Logout",
   [TranslationKey.COMMON_PROFILE]: "Profile",

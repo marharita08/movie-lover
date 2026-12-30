@@ -106,6 +106,27 @@ describe("useListPolling", () => {
     });
   });
 
+  it("shows toast and opens the list when it is COMPLETED with an error", async () => {
+    vi.mocked(listService.getById).mockResolvedValue({
+      id: "list-uuid",
+      status: ListStatus.COMPLETED,
+      errorMessage: "Processing failed",
+    } as never);
+
+    renderHook(() => useListPolling("list-uuid", setProcessingListId), {
+      wrapper: createWrapper(),
+    });
+
+    await waitFor(() =>
+      expect(mockNavigate).toHaveBeenCalledWith(
+        RouterKey.LIST.replace(":id", "list-uuid"),
+      ),
+    );
+    expect(mockToast).toHaveBeenCalledWith(
+      expect.objectContaining({ description: "Processing failed" }),
+    );
+  });
+
   it("shows toast, navigates to lists and resets state when status is FAILED", async () => {
     vi.mocked(listService.getById).mockResolvedValue({
       id: "list-uuid",
