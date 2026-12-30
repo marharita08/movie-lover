@@ -19,6 +19,7 @@ export interface UploadOptions {
   onUploadProgress?: (progress: number) => void;
   signal?: AbortSignal;
   fields?: Record<string, string>;
+  method?: "POST" | "PATCH";
 }
 
 export type QueryParams =
@@ -335,7 +336,11 @@ export class HttpService {
         reject(new Error("Network error"));
       };
 
-      xhr.open("POST", `${this.baseUrl}${url}${query}`, true);
+      xhr.open(
+        options?.method ?? "POST",
+        `${this.baseUrl}${url}${query}`,
+        true,
+      );
       xhr.withCredentials = true;
 
       if (this.accessToken) {

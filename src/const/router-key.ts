@@ -9,6 +9,7 @@ export const RouterKey = {
   MOVIE_DETAILS: "/movie/:id",
   TV_SHOW_DETAILS: "/tv/:id",
   CREATE_LIST: "/create-list",
+  EDIT_LIST: "/edit-list/:id",
   LIST: "/list/:id",
   PERSONS_ANALYTICS: "/list/:id/:role",
   PERSON: "/person/:id",

@@ -9,6 +9,7 @@ vi.mock("../http/http.service", () => ({
   httpService: {
     get: vi.fn(),
     post: vi.fn(),
+    patch: vi.fn(),
     upload: vi.fn(),
     delete: vi.fn(),
   },
@@ -38,6 +39,31 @@ describe("ListService", () => {
         "file",
         undefined,
         { fields: { name: "My List" } },
+      );
+    });
+  });
+
+  describe("update", () => {
+    it("sends only the name as JSON when there is no file", async () => {
+      await listService.update({ id: "1", name: "New" });
+
+      expect(httpService.patch).toHaveBeenCalledWith("/list/1", {
+        name: "New",
+      });
+      expect(httpService.upload).not.toHaveBeenCalled();
+    });
+
+    it("uploads the file with PATCH", async () => {
+      const file = new File(["content"], "ratings.csv", { type: "text/csv" });
+
+      await listService.update({ id: "1", name: "New", file });
+
+      expect(httpService.upload).toHaveBeenCalledWith(
+        "/list/1",
+        file,
+        "file",
+        undefined,
+        { fields: { name: "New" }, method: "PATCH" },
       );
     });
   });

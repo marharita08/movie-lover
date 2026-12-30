@@ -1,6 +1,7 @@
 export * from "./ai-chat";
 export * from "./create-list";
 export * from "./dashboard";
+export * from "./edit-list";
 export * from "./email-verification";
 export * from "./list";
 export * from "./lists";

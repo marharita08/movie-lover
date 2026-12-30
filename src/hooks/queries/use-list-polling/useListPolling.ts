@@ -29,6 +29,13 @@ export const useListPolling = (
   useEffect(() => {
     if (query.data?.status === ListStatus.COMPLETED) {
       setProcessingListId(null);
+      if (query.data.errorMessage) {
+        toast({
+          title: t(TranslationKey.LISTS_PARTIAL_IMPORT),
+          description: query.data.errorMessage,
+          variant: "destructive",
+        });
+      }
       navigate(generatePath(RouterKey.LIST, { id: listId }));
       queryClient.refetchQueries({
         queryKey: [QueryKey.LISTS],

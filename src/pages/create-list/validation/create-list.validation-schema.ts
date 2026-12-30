@@ -23,6 +23,14 @@ export const CreateListValidationSchema = z.object({
     }),
 });
 
+export const EditListValidationSchema = CreateListValidationSchema.partial({
+  file: true,
+});
+
+export type EditListValidationSchemaType = z.infer<
+  typeof EditListValidationSchema
+>;
+
 export type CreateListValidationSchemaType = z.infer<
   typeof CreateListValidationSchema
 >;

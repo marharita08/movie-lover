@@ -25,4 +25,5 @@ export * from "./reset-password-verify-response.type";
 export * from "./send-otp-request.type";
 export * from "./short-media.type";
 export * from "./tv-show-response.type";
+export * from "./update-list-request.type";
 export * from "./user.type";

@@ -7,6 +7,7 @@ import {
   AIChat,
   CreateList,
   Dashboard,
+  EditList,
   EmailVerification,
   List,
   Lists,
@@ -34,6 +35,10 @@ const privateRoutes = [
   {
     path: RouterKey.CREATE_LIST,
     element: <CreateList />,
+  },
+  {
+    path: RouterKey.EDIT_LIST,
+    element: <EditList />,
   },
   {
     path: RouterKey.LIST,

@@ -80,6 +80,11 @@ export const uk: Record<TranslationKey, string> = {
   [TranslationKey.FILE_UPLOADER_TO_BROWSE]: "щоб обрати",
   [TranslationKey.FILE_UPLOADER_CLICK_BROWSE]: "натисніть",
   [TranslationKey.FILE_UPLOADER_ONLY_TYPES]: "Дозволені лише файли {{types}}",
+  [TranslationKey.EDIT_LIST_TITLE]: "Редагувати список",
+  [TranslationKey.EDIT_LIST_SUBMIT]: "Зберегти",
+  [TranslationKey.EDIT_LIST_FILE_HINT]:
+    "Необов'язково. Список відповідатиме файлу: нові фільми додадуться, оцінки оновляться, а відсутні у файлі приберуться.",
+  [TranslationKey.EDIT_LIST_LOAD_FAILED]: "Не вдалося завантажити список",
   [TranslationKey.DELETE_LIST_CONFIRM_TITLE]: "Видалити список",
   [TranslationKey.DELETE_LIST_CONFIRM_TEXT]:
     'Ви впевнені, що хочете видалити список "{{listName}}"?',
@@ -187,6 +192,8 @@ export const uk: Record<TranslationKey, string> = {
     "Під час обробки вашого списку виникла помилка.",
   [TranslationKey.LISTS_ERROR_RETRY]:
     "Будь ласка, створіть новий список з валідним списком IMDB.",
+  [TranslationKey.LISTS_PARTIAL_IMPORT]:
+    "Не всі дані імпортовано. Відредагуйте список і завантажте файл ще раз.",
   [TranslationKey.LIST_ANALYTICS_TITLE]: "Аналітика",
   [TranslationKey.COMMON_LOGOUT]: "Вийти",
   [TranslationKey.COMMON_PROFILE]: "Профіль",
